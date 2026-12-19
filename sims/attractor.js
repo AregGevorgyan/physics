@@ -43,9 +43,8 @@ Sim.loop(dt => {
   yaw += cfg.spin * dt;
   x.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
   x.globalCompositeOperation = 'source-over';
-  x.fillStyle = 'rgba(4,5,11,.14)'; x.fillRect(0, 0, size.w, size.h);
-  x.globalCompositeOperation = 'lighter';
-  x.lineWidth = 1;
+  x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(0, 0, size.w, size.h);
+  x.lineWidth = 0.8;
   const paths = Array.from({ length: 6 }, () => new Path2D());
   for (let i = 0; i < P.length; i++) {
     const a = P[i];
@@ -55,12 +54,12 @@ Sim.loop(dt => {
     const path = paths[i % 6];
     path.moveTo(...project(s, a)); path.lineTo(...project(s, b));
   }
-  paths.forEach((p, i) => { x.strokeStyle = `hsla(${185 + i * 32},95%,65%,.55)`; x.stroke(p); });
+  paths.forEach((p, i) => { x.strokeStyle = `rgba(0,0,0,${0.15 + i * 0.08})`; x.stroke(p); });
 });
 
-Sim.panel('Strange Attractors', 'Deterministic but never repeating: tracers reveal the shape of chaos.', [
+Sim.panel('Attractors', [
   { type: 'select', label: 'System', options: Object.keys(systems), on: v => { cfg.name = v; reset(); } },
   { type: 'range', label: 'Tracers', min: 500, max: 6000, step: 500, value: cfg.n, on: v => { cfg.n = v; reset(); } },
   { type: 'range', label: 'Speed', min: 0.2, max: 2, step: 0.1, value: cfg.speed, on: v => cfg.speed = v },
   { type: 'range', label: 'Auto-rotate', min: 0, max: 1, step: 0.05, value: cfg.spin, on: v => cfg.spin = v },
-], 'Drag to rotate, scroll to zoom.');
+]);

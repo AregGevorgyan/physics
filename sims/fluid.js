@@ -1,5 +1,5 @@
 // Incompressible Navier-Stokes on the GPU (Stam's stable fluids + vorticity confinement).
-const cfg = { curl: 28, fade: 0.35, radius: 0.25, auto: true };
+const cfg = { curl: 28, fade: 0.5, radius: 0.25, auto: true };
 let vel, dye, prs, div, curl, V, D;
 const { c, size } = Sim.canvas(() => setup());
 const G = initGL(c);
@@ -27,21 +27,17 @@ const jacobi = G.program(`uniform sampler2D prs, div;
 const grad = G.program(`uniform sampler2D prs, vel;
   void main(){ o = vec4(texture(vel,uv).xy - .5*vec2(texture(prs,r).x - texture(prs,l).x, texture(prs,t).x - texture(prs,b).x), 0, 1); }`);
 const show = G.program(`uniform sampler2D src;
-  void main(){ vec3 c = texture(src,uv).rgb;
-    float shade = clamp(.8 + 1.4*(length(texture(src,l).rgb) - length(texture(src,r).rgb) + length(texture(src,b).rgb) - length(texture(src,t).rgb)), .7, 1.25);
-    o = vec4((1. - exp(-c*2.0))*shade + vec3(.012,.015,.035), 1); }`);
+  void main(){ float d = texture(src,uv).r;
+    o = vec4(vec3(1. - .95*(1. - exp(-d*2.2))), 1); }`);
 
 function setup() {
   V = G.grid(160); D = G.grid(720);
   vel = G.double(...V); dye = G.double(...D); prs = G.double(...V);
   div = G.target(...V); curl = G.target(...V);
-  for (let i = 0; i < 14; i++) burst();
+  for (let i = 0; i < 8; i++) burst();
 }
 
-const hue = h => [0, 8, 4].map(n => {
-  const k = (n + h * 12) % 12;
-  return 0.55 - 0.45 * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-});
+const ink = a => [a, a, a];
 
 function splat(x, y, dx, dy, color) {
   const u = { point: [x, y], radius: cfg.radius / 100, aspect: size.w / size.h };
@@ -50,19 +46,18 @@ function splat(x, y, dx, dy, color) {
 }
 function burst() {
   const a = Math.random() * 6.283;
-  splat(Math.random(), Math.random(), Math.cos(a) * 300, Math.sin(a) * 300, hue(Math.random()));
+  splat(Math.random(), Math.random(), Math.cos(a) * 300, Math.sin(a) * 300, ink(0.8 + Math.random() * 1.4));
 }
 
 const ptr = Sim.pointer(c);
-let next = 0, time = 0;
+let next = 0;
 ptr.x = -1;
 Sim.loop((dt, t) => {
-  time = t;
   if (ptr.down && (ptr.dx || ptr.dy)) {
-    splat(ptr.x / size.w, 1 - ptr.y / size.h, ptr.dx * 12, -ptr.dy * 12, hue((t * 0.15) % 1).map(v => v * 0.35));
+    splat(ptr.x / size.w, 1 - ptr.y / size.h, ptr.dx * 12, -ptr.dy * 12, ink(0.5));
     ptr.dx = ptr.dy = 0;
   }
-  if (cfg.auto && t > next) { burst(); next = t + 0.5; }
+  if (cfg.auto && t > next) { burst(); next = t + 0.8; }
   const px = [1 / V[0], 1 / V[1]];
   curlP(curl, { px, vel: vel.read });
   vort(vel.write, { px, vel: vel.read, curl, k: cfg.curl, dt }); vel.swap();
@@ -73,11 +68,11 @@ Sim.loop((dt, t) => {
   advect(dye.write, { vel: vel.read, src: dye.read, vpx: px, dt, decay: cfg.fade }); dye.swap();
 }, () => dye && show(null, { px: [1 / D[0], 1 / D[1]], src: dye.read }));
 
-Sim.panel('Ink Fluid', 'Incompressible Navier–Stokes solved on your GPU. Drag to stir glowing ink.', [
+Sim.panel('Ink', [
   { type: 'range', label: 'Swirliness', min: 0, max: 60, value: cfg.curl, on: v => cfg.curl = v },
   { type: 'range', label: 'Ink fade', min: 0, max: 3, step: 0.1, value: cfg.fade, on: v => cfg.fade = v },
   { type: 'range', label: 'Brush size', min: 0.05, max: 1, step: 0.05, value: cfg.radius, on: v => cfg.radius = v },
   { label: 'Splash', on: () => { for (let i = 0; i < 8; i++) burst(); } },
-  { label: 'Auto splashes', on: () => cfg.auto = !cfg.auto },
-  { label: 'Clear', on: () => { cfg.auto = false; dye = G.double(...D); vel = G.double(...V); } },
+  { type: 'toggle', label: 'Auto', value: true, on: v => cfg.auto = v },
+  { label: 'Clear', on: () => { dye = G.double(...D); vel = G.double(...V); } },
 ]);

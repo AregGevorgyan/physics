@@ -23,11 +23,11 @@ const Sim = (() => {
     return { c, size };
   }
 
-  function panel(title, desc, controls, note) {
-    const body = el('div', { className: 'body' }, el('p', { textContent: desc }));
+  function panel(title, controls) {
+    const body = el('div', { className: 'body' });
     const toggle = el('button', { textContent: '–', title: 'Hide panel (H)' });
     const root = el('aside', { className: 'panel' },
-      el('header', {}, el('a', { href: '../', textContent: '← Gallery' }), toggle),
+      el('header', {}, el('a', { href: '../', textContent: '← All' }), toggle),
       body);
     body.prepend(el('h1', { textContent: title }));
     const flip = () => { toggle.textContent = root.classList.toggle('closed') ? '+' : '–'; };
@@ -53,7 +53,10 @@ const Sim = (() => {
       } else {
         if (!btns) body.append(btns = el('div', { className: 'btns' }));
         const b = el('button', { textContent: c.label });
-        b.onclick = () => c.on(b);
+        if (c.type === 'toggle') {
+          b.setAttribute('aria-pressed', !!c.value);
+          b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); c.on(v); };
+        } else b.onclick = () => c.on(b);
         btns.append(b);
       }
     }
@@ -62,7 +65,6 @@ const Sim = (() => {
     const setPause = () => { paused = !paused; pause.textContent = paused ? 'Play' : 'Pause'; };
     pause.onclick = setPause;
     btns.append(pause);
-    if (note) body.append(el('div', { className: 'note', textContent: note + ' Space pauses, H hides.' }));
     document.body.append(root);
     if (innerWidth < 640) flip();
     addEventListener('keydown', e => {

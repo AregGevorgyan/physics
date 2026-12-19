@@ -17,12 +17,7 @@ const stepP = G.program(`uniform sampler2D s; uniform float f, k; uniform vec3 b
 const show = G.program(`uniform sampler2D s;
   void main(){
     float v = texture(s,uv).y;
-    float dx = texture(s,r).y - texture(s,l).y, dy = texture(s,t).y - texture(s,b).y;
-    vec3 col = mix(vec3(.02,.02,.07), vec3(.16,.1,.45), smoothstep(0.,.12,v));
-    col = mix(col, vec3(.95,.3,.5), smoothstep(.1,.25,v));
-    col = mix(col, vec3(1.,.86,.55), smoothstep(.22,.38,v));
-    col *= 1. + clamp((dy - dx)*3., -.35, .5);
-    o = vec4(col,1); }`);
+    o = vec4(vec3(mix(1., .07, smoothstep(.08,.32,v))), 1); }`);
 
 const seed = (x, y, z) => { brush = [x, y, z]; run(); brush = [0, 0, 0]; };
 function run() {
@@ -46,8 +41,8 @@ Sim.loop(() => {
   for (let i = 0; i < cfg.speed; i++) run();
 }, () => state && show(null, { px: [1 / W, 1 / H], s: state.read }));
 
-Sim.panel('Reaction Diffusion', 'Two chemicals feeding and killing each other grow living-looking Turing patterns.', [
+Sim.panel('Reaction Diffusion', [
   { type: 'select', label: 'Pattern', options: Object.keys(presets), on: v => { [cfg.f, cfg.k] = presets[v]; reset(); } },
   { type: 'range', label: 'Steps per frame', min: 1, max: 40, value: cfg.speed, on: v => cfg.speed = v },
   { label: 'Reseed', on: reset },
-], 'Drag to seed new growth.');
+]);

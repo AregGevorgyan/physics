@@ -4,14 +4,14 @@ const Gm = 1, SOFT = 12;
 let cores = [], stars = [], zoom = 1;
 const { c, size } = Sim.canvas(s => { zoom = Math.min(s.w, s.h) / 900; clear(); });
 const x = c.getContext('2d');
-function clear() { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#03040a'; x.fillRect(0, 0, c.width, c.height); }
+function clear() { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
 
-const palettes = [['#8fc6ff', '#5f7dff', '#d8ecff'], ['#ffc27a', '#ff6f91', '#fff0d0'], ['#9dffcf', '#3fd0c9', '#eafff6']];
+const shades = [['#111', '#444', '#000'], ['#777', '#999', '#555'], ['#333', '#666', '#222']];
 let made = 0;
 function galaxy(px, py, vx, vy, mass, spin, count = cfg.stars) {
   const core = { x: px, y: py, vx, vy, m: mass };
   cores.push(core);
-  const colors = palettes[made++ % palettes.length];
+  const colors = shades[made++ % shades.length];
   const tilt = 0.55 + Math.random() * 0.45;
   const g = colors.map(color => ({ color, p: [] }));
   for (let i = 0; i < count; i++) {
@@ -71,10 +71,10 @@ Sim.loop(dt => {
   const k = size.dpr;
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.globalCompositeOperation = 'source-over';
-  x.fillStyle = `rgba(3,4,10,${cfg.trail})`;
+  x.fillStyle = `rgba(255,255,255,${cfg.trail})`;
   x.fillRect(0, 0, c.width, c.height);
   x.setTransform(k * zoom, 0, 0, k * zoom, c.width / 2, c.height / 2);
-  x.globalCompositeOperation = 'lighter';
+  x.globalCompositeOperation = 'source-over';
   const s = 1.3 / zoom;
   x.globalAlpha = 0.75;
   for (const { color, p } of stars) {
@@ -84,18 +84,18 @@ Sim.loop(dt => {
   x.globalAlpha = 1;
   for (const a of cores) {
     const g = x.createRadialGradient(a.x, a.y, 0, a.x, a.y, 34);
-    g.addColorStop(0, 'rgba(255,245,220,.9)'); g.addColorStop(0.2, 'rgba(255,200,140,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    g.addColorStop(0, 'rgba(0,0,0,.9)'); g.addColorStop(0.2, 'rgba(0,0,0,.2)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = g; x.fillRect(a.x - 34, a.y - 34, 68, 68);
   }
   if (drag && ptr.down) {
-    x.strokeStyle = '#7cc4ff'; x.lineWidth = 2 / zoom;
+    x.strokeStyle = '#000'; x.lineWidth = 2 / zoom;
     x.beginPath(); x.moveTo(...drag); x.lineTo(...world(ptr)); x.stroke();
   }
 });
 
-Sim.panel('Galaxy Collision', 'Two disc galaxies pass through each other, flinging out tidal tails.', [
+Sim.panel('Galaxies', [
   { type: 'range', label: 'Speed', min: 0.2, max: 3, step: 0.1, value: cfg.speed, on: v => cfg.speed = v },
   { type: 'range', label: 'Trail fade', min: 0.08, max: 1, step: 0.02, value: cfg.trail, on: v => cfg.trail = v },
   { type: 'range', label: 'Stars per galaxy', min: 1000, max: 12000, step: 500, value: cfg.stars, on: v => { cfg.stars = v; reset(); } },
   { label: 'Restart', on: reset },
-], 'Drag to launch a new galaxy.');
+]);

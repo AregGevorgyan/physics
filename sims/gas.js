@@ -14,13 +14,14 @@ function reset() {
   });
 }
 
+let attract = false;
 const ptr = Sim.pointer(c);
 function step(h) {
   for (const p of P) {
     p.vy += cfg.gravity * h;
     if (ptr.down) {
       const dx = p.x - ptr.x, dy = p.y - ptr.y, d = Math.hypot(dx, dy);
-      if (d < 110 && d > 1) { const f = (ptr.shift || ptr.button === 2 ? -1 : 1) * 900 * (1 - d / 110) * h / d; p.vx += dx * f; p.vy += dy * f; }
+      if (d < 110 && d > 1) { const f = (attract || ptr.shift || ptr.button === 2 ? -1 : 1) * 900 * (1 - d / 110) * h / d; p.vx += dx * f; p.vy += dy * f; }
     }
     const before = p.x;
     p.x += p.vx * h; p.y += p.vy * h;
@@ -51,40 +52,40 @@ function step(h) {
 
 Sim.loop(dt => { for (let i = 0; i < 3; i++) step(dt / 3); }, () => {
   x.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
-  x.fillStyle = 'rgba(5,6,13,.55)'; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(0, 0, W, H);
   const now = new Float32Array(BINS);
   let v2 = 0;
   for (const p of P) {
     const s2 = p.vx * p.vx + p.vy * p.vy, s = Math.sqrt(s2);
     v2 += s2;
     now[Math.min(BINS - 1, s / VMAX * BINS | 0)]++;
-    x.fillStyle = `hsl(${Math.max(0, 230 - s * 0.85)},95%,62%)`;
+    x.fillStyle = `hsl(0,0%,${Math.max(0, 75 - s * 0.25)}%)`;
     x.beginPath(); x.arc(p.x, p.y, R, 0, 7); x.fill();
   }
   v2 /= P.length;
-  if (cfg.wall) { x.fillStyle = '#d9c8a0'; x.fillRect(W / 2 - 1.5, 0, 3, H); }
+  if (cfg.wall) { x.fillStyle = '#000'; x.fillRect(W / 2 - 1.5, 0, 3, H); }
 
   // speed histogram vs theory: f(v) = 2v/<v²> · exp(-v²/<v²>)
   const bw = Math.min(360, W - 28), bh = 150, bx = W - bw - 14, by = H - bh - 14, dv = VMAX / BINS;
-  x.fillStyle = 'rgba(14,17,34,.88)'; x.fillRect(bx, by, bw, bh);
+  x.fillStyle = 'rgba(255,255,255,.94)'; x.fillRect(bx, by, bw, bh);
+  x.strokeStyle = '#e6e6e6'; x.lineWidth = 1; x.strokeRect(bx, by, bw, bh);
   const theory = v => 2 * v / v2 * Math.exp(-v * v / v2) * dv * P.length;
   const top = theory(Math.sqrt(v2 / 2)) * 1.6;
   const Y = n => by + bh - 6 - Math.min(1, n / top) * (bh - 30);
   for (let i = 0; i < BINS; i++) {
     hist[i] += (now[i] - hist[i]) * 0.08;
-    x.fillStyle = `hsl(${Math.max(0, 230 - (i + 0.5) * dv * 0.85)},85%,58%)`;
+    x.fillStyle = '#c4c4c4';
     x.fillRect(bx + 6 + i * (bw - 12) / BINS, Y(hist[i]), (bw - 12) / BINS - 1, by + bh - 6 - Y(hist[i]));
   }
-  x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath();
+  x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath();
   for (let i = 0; i <= BINS; i++) x.lineTo(bx + 6 + i * (bw - 12) / BINS, Y(theory(i * dv)));
   x.stroke();
-  x.fillStyle = '#e8ebff'; x.font = '12px system-ui';
-  x.fillText('Speed distribution · white = Maxwell–Boltzmann', bx + 8, by + 16);
 });
 
-Sim.panel('Gas & Entropy', 'Hot gas on the left, cold on the right. Remove the wall and watch them thermalise.', [
+Sim.panel('Gas', [
   { type: 'range', label: 'Particles', min: 100, max: 2000, step: 100, value: cfg.n, on: v => { cfg.n = v; reset(); } },
   { type: 'range', label: 'Gravity', min: 0, max: 400, step: 10, value: 0, on: v => cfg.gravity = v },
   { label: 'Remove wall', on: () => cfg.wall = false },
+  { type: 'toggle', label: 'Attract', on: v => attract = v },
   { label: 'Reset', on: reset },
-], 'Hold to push particles, shift-hold to attract.');
+]);

@@ -22,11 +22,8 @@ const stepP = G.program(`uniform sampler2D s, wall; uniform float damp;
 const show = G.program(`uniform sampler2D s, wall;
   void main(){
     float u = texture(s,uv).x;
-    vec2 n = vec2(texture(s,r).x - texture(s,l).x, texture(s,t).x - texture(s,b).x);
-    float a = clamp(abs(u)*2.2, 0., 1.);
-    vec3 col = mix(vec3(.015,.03,.08), u > 0. ? vec3(.2,.85,1.) : vec3(.55,.2,.95), a);
-    col += pow(max(0., dot(normalize(vec3(-n*6.,1.)), normalize(vec3(-.5,.6,.6)))), 24.) * .35 * min(1., length(n)*12.);
-    if (texture(wall,uv).r > .5) col = vec3(.85,.78,.62);
+    vec3 col = vec3(clamp(.9 - u*1.5, .08, 1.));
+    if (texture(wall,uv).r > .5) col = vec3(0);
     o = vec4(col,1); }`);
 
 function uploadWall() {
@@ -77,7 +74,8 @@ const paint = p => {
   last = at; uploadWall();
 };
 const poke = p => { const [x, y] = cell(p); drops.push([x, H - y, 0.6]); };
-const isWall = p => p.shift || p.button === 2;
+let drawing = false;
+const isWall = p => drawing || p.shift || p.button === 2;
 let travelled = 0;
 Sim.pointer(c, {
   down: p => { last = null; travelled = 0; isWall(p) ? paint(p) : poke(p); },
@@ -100,9 +98,10 @@ Sim.loop(() => {
   }
 }, () => state && show(null, { px: [1 / W, 1 / H], s: state.read, wall: wallTex }));
 
-Sim.panel('Ripple Tank', 'The 2D wave equation: interference, diffraction and focusing.', [
+Sim.panel('Ripple Tank', [
   { type: 'select', label: 'Scene', options: ['Double slit', 'Two sources', 'Parabolic mirror', 'Empty pool'], on: v => { cfg.scene = v; build(); } },
   { type: 'range', label: 'Frequency', min: 4, max: 24, value: cfg.freq, on: v => cfg.freq = v },
   { type: 'range', label: 'Damping', min: 0, max: 0.01, step: 0.0002, value: cfg.damp, on: v => cfg.damp = v },
+  { type: 'toggle', label: 'Draw walls', on: v => drawing = v },
   { label: 'Reset', on: build },
-], 'Click to drop pebbles. Shift-drag or right-drag to draw walls.');
+]);

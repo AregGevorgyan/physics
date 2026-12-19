@@ -65,7 +65,7 @@ Sim.loop(dt => {
   for (let i = 0; i < 2; i++) step(dt / 2, t += dt / 2);
 }, () => {
   x.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
-  x.fillStyle = '#05060d'; x.fillRect(0, 0, size.w, size.h);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, size.w, size.h);
   const paths = Array.from({ length: 12 }, () => new Path2D());
   for (const [a, b] of links) {
     const strain = Math.hypot(b.x - a.x, b.y - a.y) / rest - 1;
@@ -73,15 +73,15 @@ Sim.loop(dt => {
     p.moveTo(a.x, a.y); p.lineTo(b.x, b.y);
   }
   x.lineWidth = 1.2;
-  paths.forEach((p, i) => { x.strokeStyle = `hsl(${(215 + i * 14) % 360},90%,${62 + i}%)`; x.stroke(p); });
-  x.fillStyle = '#ffd27a';
+  paths.forEach((p, i) => { x.strokeStyle = `hsl(0,0%,${62 - i * 5}%)`; x.stroke(p); });
+  x.fillStyle = '#000';
   for (const p of pts) if (p.pin) { x.beginPath(); x.arc(p.x, p.y, 3.5, 0, 7); x.fill(); }
 });
 
-Sim.panel('Tearable Cloth', 'Verlet integration with breakable springs. Colour shows strain.', [
+Sim.panel('Cloth', [
   { type: 'range', label: 'Gravity', min: 0, max: 2500, step: 50, value: cfg.gravity, on: v => cfg.gravity = v },
   { type: 'range', label: 'Wind', min: -1500, max: 1500, step: 50, value: cfg.wind, on: v => cfg.wind = v },
   { type: 'range', label: 'Tear threshold', min: 1.4, max: 8, step: 0.2, value: cfg.tear, on: v => cfg.tear = v },
-  { label: 'Scissors: off', on: b => { cfg.cut = !cfg.cut; b.textContent = 'Scissors: ' + (cfg.cut ? 'on' : 'off'); } },
-  { label: 'New cloth', on: reset },
-], 'Drag to pull. Shift-drag or right-drag to cut.');
+  { type: 'toggle', label: 'Cut', on: v => cfg.cut = v },
+  { label: 'Reset', on: reset },
+]);

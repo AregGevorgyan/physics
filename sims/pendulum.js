@@ -1,5 +1,5 @@
 // Many double pendulums with almost identical initial conditions, integrated with RK4.
-const cfg = { n: 60, spread: 1e-4, g: 9.81, trail: 0.06 };
+const cfg = { n: 60, spread: 1e-4, g: 9.81, trail: 0.08 };
 let P = [], theta = [2.2, 2.6], L = 100, ox = 0, oy = 0;
 const trails = document.createElement('canvas'), tx = trails.getContext('2d');
 const { c, size } = Sim.canvas(s => {
@@ -46,12 +46,12 @@ Sim.loop(dt => {
   for (let k = 0; k < 6; k++) {
     for (const p of P) p.s = rk4(p.s, dt / 6 * 1.6);
     tx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
-    tx.globalCompositeOperation = 'lighter';
+    tx.globalCompositeOperation = 'source-over';
     tx.lineWidth = 1.2;
     P.forEach((p, i) => {
       const [, , px, py] = joints(p.s);
       if (p.last) {
-        tx.strokeStyle = `hsla(${190 + 170 * i / P.length},95%,62%,.35)`;
+        tx.strokeStyle = 'rgba(0,0,0,.18)';
         tx.beginPath(); tx.moveTo(...p.last); tx.lineTo(px, py); tx.stroke();
       }
       p.last = [px, py];
@@ -63,13 +63,13 @@ Sim.loop(dt => {
   tx.fillRect(0, 0, trails.width, trails.height);
 }, () => {
   x.setTransform(1, 0, 0, 1, 0, 0);
-  x.fillStyle = '#05060d'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
   x.drawImage(trails, 0, 0);
   x.setTransform(size.dpr, 0, 0, size.dpr, 0, 0);
   x.lineWidth = 1.5;
   P.forEach((p, i) => {
     const [x1, y1, x2, y2] = joints(p.s);
-    const col = `hsla(${190 + 170 * i / P.length},95%,70%,.55)`;
+    const col = 'rgba(0,0,0,.45)';
     x.strokeStyle = x.fillStyle = col;
     x.beginPath(); x.moveTo(ox, oy); x.lineTo(x1, y1); x.lineTo(x2, y2); x.stroke();
     x.beginPath(); x.arc(x2, y2, 4, 0, 7); x.fill();
@@ -77,10 +77,10 @@ Sim.loop(dt => {
 });
 queueMicrotask(reset);
 
-Sim.panel('Chaotic Pendulums', 'Dozens of double pendulums start almost identically, then chaos tears them apart.', [
+Sim.panel('Double Pendulum', [
   { type: 'range', label: 'Pendulums', min: 1, max: 150, value: cfg.n, on: v => { cfg.n = v; reset(); } },
   { type: 'range', label: 'Initial spread (rad)', min: 0, max: 0.01, step: 0.0001, value: cfg.spread, on: v => { cfg.spread = v; reset(); } },
   { type: 'range', label: 'Gravity', min: 1, max: 25, step: 0.1, value: 9.8, on: v => cfg.g = v },
   { type: 'range', label: 'Trail fade', min: 0.01, max: 0.3, step: 0.01, value: cfg.trail, on: v => cfg.trail = v },
   { label: 'Restart', on: reset },
-], 'Drag anywhere to aim, release to drop.');
+]);
